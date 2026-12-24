@@ -61,13 +61,15 @@ brew update > /dev/null 2>&1 || warn "brew update failed, continuing with the lo
 # No arrays here: macOS runs .command files with bash 3.2, where expanding an
 # empty array under `set -u` aborts with "unbound variable". brew resolves
 # casks and formulae from the name alone, so no extra flag is needed either.
+# `brew outdated <name>` exits 1 when the formula IS outdated, so under `pipefail`
+# a pipe into grep never triggered the upgrade: test its output instead.
 ensure_tool() {
     local command_name="$1" formula="$2"
 
     if ! command -v "$command_name" &> /dev/null; then
         echo "  Installing $command_name..."
         brew install "$formula" > /dev/null || fail "Could not install $command_name."
-    elif brew outdated "$formula" 2> /dev/null | grep -q .; then
+    elif [ -n "$(brew outdated "$formula" 2> /dev/null)" ]; then
         echo "  Upgrading $command_name to the latest release..."
         brew upgrade "$formula" > /dev/null 2>&1 || warn "Could not upgrade $command_name, continuing with the installed version."
     fi
